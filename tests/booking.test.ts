@@ -99,24 +99,21 @@ for (const kind of ['SQLite', 'IndexedDB']) {
       close: () => db?.close(),
     }
   }
-  test(
-    kind + ' grants one entire group across 24 buyers with independent connections',
-    async (t) => {
-      const { connect, close } = fixture()
-      t.after(close)
-      const first = party()
-      const results = await Promise.all(
-        Array.from({ length: 24 }, (_, i) =>
-          connect()({ ...party(), room: first.room, seats: ['E9', i % 2 ? 'E8' : 'E10'] }),
-        ),
-      )
-      assert.equal(results.filter((r) => r.result === 'ok').length, 1)
-      const losers = results.filter((r) => r.result === 'occupied')
-      assert.equal(losers.length, 23)
-      assert.ok(losers.every((r) => !r.mine && r.held.length === 2 && r.revision === 1))
-      assert.ok(!JSON.stringify(losers).includes(results.find((r) => r.mine)!.mine!.attempt))
-    },
-  )
+  test(kind + ' grants one entire group across 24 competing buyers', async (t) => {
+    const { connect, close } = fixture()
+    t.after(close)
+    const first = party()
+    const results = await Promise.all(
+      Array.from({ length: 24 }, (_, i) =>
+        connect()({ ...party(), room: first.room, seats: ['E9', i % 2 ? 'E8' : 'E10'] }),
+      ),
+    )
+    assert.equal(results.filter((r) => r.result === 'ok').length, 1)
+    const losers = results.filter((r) => r.result === 'occupied')
+    assert.equal(losers.length, 23)
+    assert.ok(losers.every((r) => !r.mine && r.held.length === 2 && r.revision === 1))
+    assert.ok(!JSON.stringify(losers).includes(results.find((r) => r.mine)!.mine!.attempt))
+  })
   test(kind + ' deduplicates a retry without extending the lease or changing seats', async (t) => {
     const { send, close, wait } = fixture()
     t.after(close)
